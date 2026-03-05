@@ -26,11 +26,10 @@
 static struct mutex sunlight_lock;
 /* bug APOLLO-393,chenyu,202200401,add,begin */
 #ifdef CONFIG_QGKI
-extern unsigned long sunlight_flag;
+unsigned long sunlight_flag = 0;
 #endif
 /* bug APOLLO-393,chenyu,202200401,add,end */
 #ifndef TARGET_PRODUCT_FALCON
-extern int sunlight_set_sde_backlight(struct backlight_device *bd);
 #endif
 /* req APOLLO-70,tianrunlong,20220328,add,end */
 
@@ -241,10 +240,6 @@ static ssize_t sunlight_flag_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count)
 {
 	int rc;
-#ifndef TARGET_PRODUCT_FALCON
-	struct backlight_device *bd = to_backlight_device(dev);
-#endif
-
 	mutex_lock(&sunlight_lock);
 	rc = kstrtoul(buf, 0, &sunlight_flag);
 	if (rc)
@@ -252,7 +247,6 @@ static ssize_t sunlight_flag_store(struct device *dev,
 	if (sunlight_flag != 1)
 		sunlight_flag = 0;
 #ifndef TARGET_PRODUCT_FALCON		
-	sunlight_set_sde_backlight(bd);
 #endif	
 	mutex_unlock(&sunlight_lock);
 

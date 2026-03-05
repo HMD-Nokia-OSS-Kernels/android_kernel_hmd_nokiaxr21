@@ -1042,7 +1042,7 @@ static irqreturn_t max77729_pdmsg_irq(int irq, void *data)
 	msg_maxim("IRQ(%d)_IN pdmsg: %02x", irq, pdmsg);
 	max77729_pd_check_pdmsg(usbc_data, pdmsg);
 	pd_data->pdsmg = pdmsg;
-	//msg_maxim("IRQ(%d)_OUT", irq);
+	msg_maxim("IRQ(%d)_OUT", irq);
 
 	return IRQ_HANDLED;
 }
@@ -1094,7 +1094,7 @@ static irqreturn_t max77729_psrdy_irq(int irq, void *data)
 		usbc_data->pn_flag = true;
 	}
 
-	//msg_maxim("OUT");
+	msg_maxim("OUT");
 	return IRQ_HANDLED;
 }
 
@@ -1356,7 +1356,7 @@ static irqreturn_t max77729_datarole_irq(int irq, void *data)
 {
 	pr_err("%s: IRQ(%d)_IN\n", __func__, irq);
 	max77729_datarole_irq_handler(data, irq);
-	//pr_err("%s: IRQ(%d)_OUT\n", __func__, irq);
+	pr_err("%s: IRQ(%d)_OUT\n", __func__, irq);
 	return IRQ_HANDLED;
 }
 

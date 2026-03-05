@@ -32,7 +32,7 @@
 *******************************************************************************
 */
 #include <linux/module.h>
-static int his_chg_debug_mask = 1;
+static int his_chg_debug_mask = 5;
 module_param_named(debug_mask, his_chg_debug_mask, int,
                S_IRUGO | S_IWUSR | S_IWGRP);
 #define chg_dbg(charger, reason, fmt, ...)				\
@@ -253,13 +253,13 @@ static void max77729_test_read(struct max77729_charger_data *charger)
 {
 	u8 data = 0;
 	u32 addr = 0;
-	//pr_err("%s: start\n", __func__); 
+	pr_err("%s: start\n", __func__); 
 
 	for (addr = 0xB1; addr <= 0xC3; addr++) {
 		max77729_read_reg(charger->i2c, addr, &data);
 		pr_err("[0x%02x]0x%02x ", addr, data);	
 	}
-		//pr_err("%s: end\n", __func__);		
+		pr_err("%s: end\n", __func__);		
 }
 //CHARGER Current Owership Setting register BIT.
 static int max77729_get_autoibus(struct max77729_charger_data *charger)
@@ -308,7 +308,6 @@ static int max77729_get_vbus_state(struct max77729_charger_data *charger)
 
 	return reg_data;
 }
-#if 0
 static void max77729_chg_dump_reg(struct max77729_charger_data *charger)
 {
 	u8 reg_data, i;
@@ -318,7 +317,7 @@ static void max77729_chg_dump_reg(struct max77729_charger_data *charger)
 		pr_err("77729_chg_dump_reg:0x%x:0x%x", i, reg_data);
 	}
 }
-#endif
+
 static int max77729_get_charger_state(struct max77729_charger_data *charger)
 {
 	int status = POWER_SUPPLY_STATUS_UNKNOWN;
@@ -707,6 +706,8 @@ static void max77729_check_cnfg12_reg(struct max77729_charger_data *charger)
 
 		max77729_read_reg(charger->i2c, MAX77729_CHG_REG_CNFG_12, &reg_data);
 		chg_dbg(charger, PR_INFO,"%s: valid_data = 0x%2x, reg_data = 0x%2x\n",__func__, valid_cnfg12, reg_data);
+		pr_info("%s: valid_data = 0x%2x, reg_data = 0x%2x\n",
+			__func__, valid_cnfg12, reg_data);
 		if (valid_cnfg12 != reg_data) {
 			max77729_test_read(charger);
 			is_valid = false;
@@ -1278,7 +1279,6 @@ ssize_t max77729_chg_store_attrs(struct device *dev,
 	unsigned long val;
 	unsigned long status;
 	unsigned long intval;
-
 #endif/*CONFIG_HS_CHARGE_FG_FUNCTION*/
 
 	switch (offset) {
@@ -1302,14 +1302,22 @@ ssize_t max77729_chg_store_attrs(struct device *dev,
 		break;
 #ifdef CONFIG_HS_CHARGE_FG_FUNCTION
 	case HMD_BATTERY_MAX_CHARGE_PERCENTAGE:
-		ret = kstrtoul(buf, 10, &val);
+		if(strstr(buf,  "-")){
+			dev_info(charger->dev, "%s: negative val\n",__func__);
+			val = 0;
+		}else if(strstr(buf, ".")){
+			dev_info(charger->dev, "%s: float val\n",__func__);
+			val = 100;
+		}else
+			ret = kstrtoul(buf, 10, &val);
 		dev_info(charger->dev, "%s: val = %ld\n",
 			__func__, val);
 
-		if(val > 100)
-			val= 100;
-		if(val < 30)
-			val = 30;
+        if(val > 100)
+            val= 100;
+        if(val < 30)
+            val = 30;
+
 		charger->bat_max_charge_percentage = val;
 		ret = count;
 		break;
@@ -1522,11 +1530,11 @@ static int max77729_chg_get_property(struct power_supply *psy,
 #ifdef CONFIG_HS_CHARGE_FG_FUNCTION
 	case POWER_SUPPLY_PROP_REAL_TYPE:
 		val->intval = charger->pd_active ? POWER_SUPPLY_TYPE_USB_PD : charger->real_type;
-		//chg_dbg(charger, PR_INFO,"get REAL_TYPE %d\n", val->intval);
+		pr_info("get REAL_TYPE %d\n", val->intval);
 		break;
 	case POWER_SUPPLY_PROP_PD_ACTIVE:
 		val->intval = charger->pd_active;
-		//chg_dbg(charger, PR_INFO,"get PD_ACTIVE %d\n", charger->pd_active);
+		pr_info("get PD_ACTIVE %d\n", charger->pd_active);
 		break;
 	case POWER_SUPPLY_PROP_TYPEC_CC_ORIENTATION:
 		val->intval = g_usbc_data ? g_usbc_data->cc_pin_status : 0;
@@ -1575,7 +1583,7 @@ static int max77729_chg_get_property(struct power_supply *psy,
 			pr_err("get typec accessory mode %d, ccistat %d, ccstat %d, acc_type %d\n", 
 				val->intval,g_usbc_data->cc_data->ccistat,g_usbc_data->cc_data->ccstat,g_usbc_data->acc_type);
 		}
-		//pr_err("get typec accessory mode %d\n",val->intval);
+		pr_err("get typec accessory mode %d\n",val->intval);
 		break;
 #endif
 	case POWER_SUPPLY_PROP_HEALTH:
@@ -1879,7 +1887,7 @@ static int max77729_chg_set_property(struct power_supply *psy,
 	if(!charger)
 		 return -EINVAL;
 	
-	//pr_err("%s: set [ %d]\n", __func__,psp);
+	pr_err("%s: set [ %d]\n", __func__,psp);
 
 	/* check unlock status before does set the register */
 	max77729_charger_unlock(charger);
@@ -2001,7 +2009,8 @@ static int max77729_chg_set_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
 		charger->float_voltage = val->intval;
-		//chg_dbg(charger, PR_INFO,"%s: float voltage(%d)\n", __func__, val->intval);
+		chg_dbg(charger, PR_INFO,"%s: float voltage(%d)\n", __func__, val->intval);
+		pr_info("%s: float voltage(%d)\n", __func__, val->intval);
 		max77729_set_float_voltage(charger, val->intval);
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX:
@@ -2517,7 +2526,7 @@ static irqreturn_t max77729_chgin_irq(int irq, void *data)
 #endif
 	__pm_stay_awake(charger->chgin_ws);
 	disable_irq_nosync(charger->irq_aicl);
-	//pr_err("%s \n", __func__);
+	pr_err("%s \n", __func__);
 #ifdef CONFIG_QC_Z350
 	cancel_delayed_work(&charger->chgin_work);
       max77729_read_reg(charger->i2c, MAX77729_CHG_REG_DETAILS_00, &chgin_dtls);
@@ -2952,7 +2961,7 @@ static void max77729_period_work(struct work_struct *work)
 			max77729_write_word(charger->fg_i2c, ICHGTERM_REG, 0X01e0);
 		}
 #ifdef CONFIG_HS_CHARGE_FG_FUNCTION
-		if(charger->bat_max_charge_percentage > 0){
+		if(charger->bat_max_charge_percentage != 100){
 			if(batt_soc >=charger->bat_max_charge_percentage){
 				vote(charger->chg_disable_votable,SOC_LEVEL_VOTER, true, 0);
 				charger->bat_max_soc_stop_charge = true;
@@ -2960,7 +2969,15 @@ static void max77729_period_work(struct work_struct *work)
 				vote(charger->chg_disable_votable,SOC_LEVEL_VOTER, false, 0);
 				charger->bat_max_soc_stop_charge = false;
 			}
+		}else if(charger->bat_max_soc_stop_charge){
+				vote(charger->chg_disable_votable,SOC_LEVEL_VOTER, false, 0);
+				charger->bat_max_soc_stop_charge = false;
 		}
+        else if(charger->bat_max_soc_stop_charge)
+        {
+			vote(charger->chg_disable_votable,SOC_LEVEL_VOTER, false, 0);
+			charger->bat_max_soc_stop_charge = false;
+        }
 
 		if(charger->pd_active){
 			if(batt_soc >=90){
@@ -3010,7 +3027,7 @@ static void max77729_period_work(struct work_struct *work)
 		max77729_get_charging_health(charger);
  		pval.intval = SEC_BATTERY_VOLTAGE_OCV;
 		psy_do_property("bms", get, POWER_SUPPLY_PROP_VOLTAGE_AVG, pval);
-		//max77729_chg_dump_reg(charger);
+		max77729_chg_dump_reg(charger);
 	}
 	if (!charger->psy_batt) {
 		charger->psy_batt = power_supply_get_by_name("battery");
@@ -3428,6 +3445,7 @@ static int max77729_charger_probe(struct platform_device *pdev)
 	charger->chg_ws = wakeup_source_register(NULL, "nopmi-charge");
 	charger->chgin_dtls_ws = wakeup_source_register(NULL, " charger-dtls");
 	charger->cp_ilim_votable = find_votable("CP_ILIM");
+	charger->bat_max_charge_percentage  = 100;
 #endif/*CONFIG_HS_CHARGE_FG_FUNCTION*/
 	charger->usb_icl_votable = create_votable("USB_ICL", VOTE_MIN,
 					usb_icl_vote_callback,

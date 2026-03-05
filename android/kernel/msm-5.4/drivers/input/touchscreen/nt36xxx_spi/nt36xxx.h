@@ -99,11 +99,17 @@ extern const uint16_t touch_key_array[TOUCH_KEY_NUM];
 #if WAKEUP_GESTURE
 extern const uint16_t gesture_key_array[];
 #endif
+extern char *boot_firmware;
+extern char *mp_firmware;
 #define BOOT_UPDATE_FIRMWARE 1
 #define BOOT_UPDATE_FIRMWARE_NAME "novatek_ts_fw_sentry.bin"
 #define MP_UPDATE_FIRMWARE_NAME   "novatek_ts_mp.bin"
+#define BOOT_UPDATE_FIRMWARE_NAME_NEWGLASS "novatek_ts_fw_sentry_newglass.bin"
+#define MP_UPDATE_FIRMWARE_NAME_NEWGLASS   "novatek_ts_mp_newglass.bin"
+
 #define POINT_DATA_CHECKSUM 1
 #define POINT_DATA_CHECKSUM_LEN 65
+#define NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE 1
 
 //---ESD Protect.---
 #define NVT_TOUCH_ESD_PROTECT 0
@@ -162,6 +168,11 @@ struct nvt_ts_data {
 	bool hall_enable;
 #endif
 	bool resume_is_running;//hmct add for TP async use
+
+#if NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE	
+	bool dev_pm_suspend;
+	struct completion dev_pm_resume_completion;
+#endif
 
 	bool need_poweroff;
     //add nvt_point_data, 20190130

@@ -57,13 +57,11 @@ static struct nvmem_cell *nvmem_cell;
  * There is no API from TZ to re-enable the registers.
  * So the SDI cannot be re-enabled when it already by-passed.
  */
-
 #ifndef HMD_RAMDUMP_DISABLE
 static int download_mode = 1;
 #else
 static int download_mode = 0;
 #endif
-
 static struct kobject dload_kobj;
 
 static int in_panic;
@@ -165,7 +163,7 @@ static bool get_dload_mode(void)
 {
 	return dload_mode_enabled;
 }
-#ifndef CONFIG_HS_DISABLE_EDL 
+//#ifndef CONFIG_HS_DISABLE_EDL //Removed by changmei.chen
 static void enable_emergency_dload_mode(void)
 {
 	if (emergency_dload_mode_addr) {
@@ -188,7 +186,7 @@ static void enable_emergency_dload_mode(void)
 
 	qcom_scm_set_download_mode(SCM_EDLOAD_MODE, tcsr_boot_misc_detect ?: 0);
 }
-#endif
+//#endif //Removed by changmei.chen
 static int dload_set(const char *val, const struct kernel_param *kp)
 {
 	int ret;
@@ -441,11 +439,11 @@ static void msm_restart_prepare(const char *cmd)
 		if (!strncmp(cmd, "bootloader", 10)) {
 			reason = PON_RESTART_REASON_BOOTLOADER;
 			__raw_writel(0x77665500, restart_reason);
-#ifdef CONFIG_HS_ENABLE_RECOVERY
+//#ifdef CONFIG_HS_ENABLE_RECOVERY //Removed by changmei.chen
 		} else if (!strncmp(cmd, "recovery", 8)) {
 			reason = PON_RESTART_REASON_RECOVERY;
 			__raw_writel(0x77665502, restart_reason);
-#endif
+//#endif //Removed by changmei.chen
 		} else if (!strcmp(cmd, "rtc")) {
 			reason = PON_RESTART_REASON_RTC;
 			__raw_writel(0x77665503, restart_reason);
@@ -466,19 +464,17 @@ static void msm_restart_prepare(const char *cmd)
 			if (!ret)
 				__raw_writel(0x6f656d00 | (code & 0xff),
 					     restart_reason);
-#ifndef CONFIG_HS_DISABLE_EDL
+//#ifndef CONFIG_HS_DISABLE_EDL //Removed by changmei.chen
 		} else if (!strncmp(cmd, "edl", 3)) {
 			enable_emergency_dload_mode();
-#endif
+//#endif //Removed by changmei.chen
 		} else {
 			__raw_writel(0x77665501, restart_reason);
 		}
 
-
 		if (strncmp(cmd, "modem_unsigned", sizeof("modem_unsigned")) == 0) {
 			reason = PON_RESTART_REASON_MODEM_UNSIGNED;
 		}
-
 
 		if (reason && nvmem_cell)
 			nvmem_cell_write(nvmem_cell, &reason, sizeof(reason));

@@ -503,6 +503,14 @@ config CMA
 
 	  If unsure, say "n".
 
+config EMERGENCY_MEMORY
+	bool "Enable emergency memory"
+	default n
+	help
+	 This enables the migration type MIGRATE_EMERGENCY which reserves
+	 a small amount of memory for non-costly non-NOWARN page allocation
+	 failure.
+
 config CMA_DEBUG
 	bool "CMA debug messages (DEVELOPMENT)"
 	depends on DEBUG_KERNEL && CMA
@@ -917,3 +925,10 @@ config MULTIPLE_KSWAPD
 	 (echo <num> > /proc/sys/vm/kswapd_threads)
 
 	 Values not in the range of 1..16 are ignored.
+
+config PHYSICAL_ANTI_FRAGMENTATION
+	bool "Physical memory anti-fragmentation"
+	default n
+	help
+	 Turn on the function of Physical memory anti-fragmentation.
+

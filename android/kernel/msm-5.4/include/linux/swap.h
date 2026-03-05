@@ -372,11 +372,9 @@ extern unsigned long mem_cgroup_shrink_node(struct mem_cgroup *mem,
 						unsigned long *nr_scanned);
 extern unsigned long shrink_all_memory(unsigned long nr_pages);
 extern int vm_swappiness;
-/*porting by hao.huang@hmdglobal.com for direct swappiness begin*/
 #ifdef CONFIG_DIRECT_SWAPPINESS
 extern int direct_vm_swappiness;
 #endif
-/*porting by hao.huang@hmdglobal.com for direct swappiness begin*/
 extern int remove_mapping(struct address_space *mapping, struct page *page);
 extern unsigned long vm_total_pages;
 

@@ -249,11 +249,16 @@ void kernel_restart(char *cmd)
 	migrate_to_reboot_cpu();
 	syscore_shutdown();
 
-/*req APOLLO-59,luohao,20220411,add,begin*/
-#ifdef HMD_MP_VERSION
+/*req APOLLO-59,luohao,20220411,add,begin*/ //Removed by changmei.chen
+/*#ifdef HMD_MP_VERSION
 	if (cmd && !strncmp(cmd, "edl", 3)) {
 		pr_err("HDM: cmd = %s\n", cmd);
 		cmd = NULL;
+	}
+#else
+	if (cmd && !strcmp(cmd, "edl-adb")) {
+		pr_err("switch edl-adb to edl");
+		cmd = "edl";
 	}
 #endif
 #if (defined(HMD_MP_VERSION)) && (defined(BUILD_USER_TYPE_VERSION))
@@ -261,7 +266,7 @@ void kernel_restart(char *cmd)
 		pr_err("HDM: cmd = %s\n", cmd);
 		cmd = NULL;
 	}
-#endif
+#endif*/
 /*req APOLLO-59,luohao,20220411,add,end*/
 
 	if (!cmd)

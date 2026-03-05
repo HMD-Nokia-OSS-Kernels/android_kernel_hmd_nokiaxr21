@@ -445,6 +445,12 @@ static void max77729_ccstat_irq_handler(void *data, int irq)
 			max77729_vbus_turn_on_ctrl(usbc_data, OFF, false);
 			cancel_delayed_work(&usbc_data->vbus_hard_reset_work);
 			max77729_process_check_accessory(usbc_data);
+#ifdef CONFIG_HS_CHARGE_FG_FUNCTION
+			if (usbc_data->partner) {
+				typec_unregister_partner(usbc_data->partner);
+				usbc_data->partner=NULL;
+			}
+#endif
 			break;
 	case cc_SINK:
 			pr_err("ccstat : cc_SINK");

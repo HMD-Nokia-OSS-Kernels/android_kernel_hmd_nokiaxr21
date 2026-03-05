@@ -80,7 +80,7 @@ int max77729_read_reg(struct i2c_client *i2c, u8 reg, u8 *dest)
 		ret = i2c_smbus_read_byte_data(i2c, reg);
 		if (ret >= 0)
 			break;
-		pr_debug("%s:%s reg(0x%x), ret(%d), i2c_retry_cnt(%d/%d)\n",
+		pr_info("%s:%s reg(0x%x), ret(%d), i2c_retry_cnt(%d/%d)\n",
 			MFD_DEV_NAME, __func__, reg, ret, i + 1, I2C_RETRY_CNT);
 	}
 	mutex_unlock(&max77729->i2c_lock);
@@ -479,6 +479,32 @@ static int max77729_fuelgauge_read_vcell(struct max77729_dev *max77729)
 	return vcell;
 }
 
+static int max77729_fuelgauge_read_vbyp(struct max77729_dev *max77729)
+{
+	u8 data[2];
+	u32 vbyp, temp;
+	u16 w_data;
+
+	if (max77729_bulk_read(max77729->fuelgauge, VBYP_REG, 2, data) < 0) {
+		pr_err("%s: Failed to read VBYP_REG\n", __func__);
+		return -1;
+	}
+
+	w_data = (data[1] << 8) | data[0];
+
+	temp = (w_data & 0xFFF) * 427246;
+	vbyp = temp / 1000000;
+
+	temp = ((w_data & 0xF000) >> 4) * 427246;
+	temp /= 1000000;
+	vbyp += (temp << 4);
+
+	pr_info("%s: VBYP(%d), data(0x%04x)\n",
+		__func__, vbyp, (data[1] << 8) | data[0]);
+
+	return vbyp;
+}
+
 int max77729_usbc_fw_update(struct max77729_dev *max77729,
 		const u8 *fw_bin, int fw_bin_len, int enforce_do)
 {
@@ -561,6 +587,16 @@ retry:
 		pr_info("%s: chgin_dtls:0x%x, wcin_dtls:0x%x\n",
 			__func__, chgin_dtls, wcin_dtls);
 
+		if (try_count == 0 && try_command == 0) {
+			if (chgin_dtls == 0x0 && wcin_dtls == 0x0) {
+				pr_info("%s: Battery only mode\n", __func__);
+			} else {
+				error = -EAGAIN;
+				pr_info("%s: TA mode\n", __func__);
+				goto out;
+			}
+		}
+
 		if ((chgin_dtls != 0x3) && (wcin_dtls != 0x3)) {
 			chg_mode_changed = true;
 					/* Switching Frequency : 3MHz */
@@ -577,6 +613,22 @@ retry:
 						MAX77729_CHG_REG_CNFG_00, 0x09, 0x0F);
 			pr_info("%s: +change chg_mode(0x9), vcell(%dmv)\n",
 						__func__, vcell);
+		} else if ((chgin_dtls == 0x3) || (wcin_dtls == 0x3)) {
+			int vbyp = 0;
+			/* Switching Frequency : 3MHz */
+			max77729_update_reg(max77729->charger,
+					MAX77729_CHG_REG_CNFG_08, 0x00,	0x3);
+			pr_info("%s: +set Switching Frequency 3Mhz\n", __func__);
+			/* boost off */
+			max77729_update_reg(max77729->charger,
+				MAX77729_CHG_REG_CNFG_00, 0x4, 0x0F);
+			pr_info("%s: -set chg_mode(0x4)\n", __func__);
+			vbyp = max77729_fuelgauge_read_vbyp(max77729);
+			if ( (vbyp < 4500) || (vbyp > 5500)) {
+				pr_info("%s : vbyp range failed(%d)\n", __func__, vbyp);
+				error = -EIO;
+				goto out;
+			}
 		} else {
 			if (chg_mode_changed) {
 				chg_mode_changed = false;

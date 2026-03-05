@@ -50,6 +50,9 @@
 
 struct spi_device *NT_Client = NULL;
 
+char *boot_firmware = NULL;
+char *mp_firmware = NULL;
+
 #if NVT_TOUCH_ESD_PROTECT
 static struct delayed_work nvt_esd_check_work;
 static struct workqueue_struct *nvt_esd_check_wq;
@@ -77,6 +80,7 @@ extern void Boot_Update_Firmware(struct work_struct *work);
 
 #if defined(CONFIG_DRM_PANEL)
 static struct drm_panel *active_panel;
+static int m_panel_id = 0;
 static int nvt_drm_panel_notifier_callback(struct notifier_block *self, unsigned long event, void *data);
 #elif defined(_MSM_DRM_NOTIFY_H_)
 static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long event, void *data);
@@ -105,7 +109,7 @@ const uint16_t gesture_key_array[] = {
 	KEY_POWER,  //GESTURE_WORD_C
 	KEY_POWER,  //GESTURE_WORD_W
 	KEY_POWER,  //GESTURE_WORD_V
-	KEY_POWER,  //GESTURE_DOUBLE_CLICK
+	KEY_WAKEUP,//GESTURE_DOUBLE_CLICK
 	KEY_POWER,  //GESTURE_WORD_Z
 	KEY_POWER,  //GESTURE_WORD_M
 	KEY_POWER,  //GESTURE_WORD_O
@@ -947,8 +951,9 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 		return;
 	}
 
+/*ODM Sentry keep only gesture double click */
+#if 0
 	NVT_LOG("gesture_id = %d\n", gesture_id);
-
 	switch (gesture_id) {
 		case GESTURE_WORD_C:
 			NVT_LOG("Gesture : Word-C.\n");
@@ -1005,6 +1010,19 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 		default:
 			break;
 	}
+#else
+	switch (gesture_id) {
+
+		case GESTURE_DOUBLE_CLICK:
+			NVT_LOG("gesture_id = %d\n", gesture_id);
+			NVT_LOG("Gesture : Double Click.\n");
+			keycode = gesture_key_array[3];
+			break;
+		default:
+			break;
+	}
+#endif
+/*ODM Sentry keep only gesture double click end*/
 
 	if (keycode > 0) {
 		input_report_key(ts->input_dev, keycode, 1);
@@ -1166,7 +1184,7 @@ static void nvt_esd_check_func(struct work_struct *work)
 		mutex_lock(&ts->lock);
 		NVT_ERR("do ESD recovery, timer = %d, retry = %d\n", timer, esd_retry);
 		/* do esd recovery, reload fw */
-		nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME);
+		nvt_update_firmware(boot_firmware);
 		mutex_unlock(&ts->lock);
 		/* update interrupt timer */
 		irq_timer = jiffies;
@@ -1339,6 +1357,15 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 
 	mutex_lock(&ts->lock);
 
+#if NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE
+	if (ts->dev_pm_suspend) {
+		ret = wait_for_completion_timeout(&ts->dev_pm_resume_completion, msecs_to_jiffies(350));
+		if (!ret) {
+			NVT_ERR("system(spi/i2c) can't finished resuming procedure, skip it!\n");
+			goto XFER_ERROR;
+		}
+	}
+#endif /* NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE */
 	if (ts->pen_support)
 		ret = CTP_SPI_READ(ts->client, point_data, POINT_DATA_LEN + PEN_DATA_LEN + 1);
 	else
@@ -1365,7 +1392,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 		}
 		nvt_read_fw_history(ts->mmap->MMAP_HISTORY_EVENT0);
 		nvt_read_fw_history(ts->mmap->MMAP_HISTORY_EVENT1);
-		nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME);
+		nvt_update_firmware(boot_firmware);
 		goto XFER_ERROR;
 	}
 #endif /* #if NVT_TOUCH_WDT_RECOVERY */
@@ -1648,6 +1675,15 @@ static int nvt_ts_check_dt(struct device_node *np)
 		of_node_put(node);
 		if (!IS_ERR(panel)) {
 			active_panel = panel;
+			if(i == 1) {
+				boot_firmware = BOOT_UPDATE_FIRMWARE_NAME_NEWGLASS;
+				mp_firmware = MP_UPDATE_FIRMWARE_NAME_NEWGLASS;
+				m_panel_id = 1;
+			} else {
+				boot_firmware = BOOT_UPDATE_FIRMWARE_NAME;
+				mp_firmware = MP_UPDATE_FIRMWARE_NAME;
+				m_panel_id = 0;
+			}			
 			return 0;
 		}
 	}
@@ -1672,7 +1708,8 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 #if ((TOUCH_KEY_NUM > 0) || WAKEUP_GESTURE)
 	int32_t retry = 0;
 #endif
-
+	boot_firmware = BOOT_UPDATE_FIRMWARE_NAME;
+	mp_firmware = MP_UPDATE_FIRMWARE_NAME;
 #if defined(CONFIG_DRM_PANEL)
 	dp = client->dev.of_node;
 
@@ -1687,7 +1724,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	}
 #endif
 
-	NVT_LOG("start\n");
+	NVT_LOG("start, boot_firmware = %s, mp_firmware = %s\n", boot_firmware, mp_firmware);
 
 	ts = (struct nvt_ts_data *)kzalloc(sizeof(struct nvt_ts_data), GFP_KERNEL);
 	if (ts == NULL) {
@@ -1708,6 +1745,12 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 		ret = -ENOMEM;
 		goto err_malloc_rbuf;
 	}
+
+	ts->pannel_id = m_panel_id;
+#if NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE
+	ts->dev_pm_suspend = false;
+	init_completion(&ts->dev_pm_resume_completion);
+#endif /* NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE */
 
 	ts->client = client;
 	spi_set_drvdata(client, ts);
@@ -2425,7 +2468,7 @@ int32_t nvt_ts_resume(struct device *dev)
 #if NVT_TOUCH_SUPPORT_HW_RST
 	gpio_set_value(ts->reset_gpio, 1);
 #endif
-	if (nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME)) {
+	if (nvt_update_firmware(boot_firmware)) {
 		NVT_ERR("download firmware failed, ignore check fw state\n");
 	} else {
 		nvt_check_fw_reset_state(RESET_STATE_REK);
@@ -2581,6 +2624,35 @@ static void nvt_ts_late_resume(struct early_suspend *h)
 }
 #endif
 
+#if NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE
+static int nvt_ts_pm_suspend(struct device *dev)
+{
+	//NVT_LOG("++\n");
+
+	ts->dev_pm_suspend = true;
+	reinit_completion(&ts->dev_pm_resume_completion);
+
+	//NVT_LOG("--\n");
+	return 0;
+}
+
+static int nvt_ts_pm_resume(struct device *dev)
+{
+	//NVT_LOG("++\n");
+
+	ts->dev_pm_suspend = false;
+	complete(&ts->dev_pm_resume_completion);
+
+	//NVT_LOG("--\n");
+	return 0;
+}
+
+static const struct dev_pm_ops nvt_ts_dev_pm_ops = {
+	.suspend = nvt_ts_pm_suspend,
+	.resume  = nvt_ts_pm_resume,
+};
+#endif /* NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE */
+
 static const struct spi_device_id nvt_ts_id[] = {
 	{ NVT_SPI_NAME, 0 },
 	{ }
@@ -2604,6 +2676,9 @@ static struct spi_driver nvt_spi_driver = {
 #ifdef CONFIG_OF
 		.of_match_table = nvt_match_table,
 #endif
+#if NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE
+		.pm = &nvt_ts_dev_pm_ops,
+#endif /* NVT_PM_WAIT_SPI_I2C_RESUME_COMPLETE */
 	},
 };
 

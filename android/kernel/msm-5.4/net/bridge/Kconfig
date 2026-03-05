@@ -66,7 +66,7 @@ config HYFI_BRIDGE_HOOKS
 	bool "Port Hy-Fi Bridging Hooks"
 	depends on BRIDGE
 	depends on QGKI
-	default y
+	default n
 	help
 	  If you say Y here, then the Port Hy-Fi Bridging Hooks will be enabled.
 

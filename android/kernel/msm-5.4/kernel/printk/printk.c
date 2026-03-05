@@ -103,7 +103,6 @@ int hmd_disable_printk_ratelimit = 0;
 
 module_param_named(disable_uart, hmd_enable_printk_uart, int, 0644);
 
-//remove by hao.huang@hmdglobal.com begin
 #if 0
 void get_uart_status_from_xbl()
 {
@@ -127,7 +126,6 @@ void get_uart_status_from_xbl()
     return;
 }
 #endif
-//remove by hao.huang@hmdglobal.com end
 
 
 int  hmd_get_uartlog_status(void)

@@ -20,31 +20,9 @@
 
 struct mutex sunlight_lock;
 struct platform_device *pdev = NULL;
-extern struct  backlight_device *s_backlight;
-extern int sunlight_flag;
-extern int sunlight_set_sde_backlight(struct backlight_device *bd);
 static void sunlight_led_set(struct led_classdev *led_cdev,
 		enum led_brightness value)
 {
-	mutex_lock(&sunlight_lock);
-	if(s_backlight)
-	{
-		if(value == 1){
-			printk("HBM mode enable...\n");
-			sunlight_flag = 1;
-		}else if(value == 2){
-			printk("Boost mode enable...\n");
-			sunlight_flag = 2;
-		}else if(value == 3){
-			printk("Boost mode disable...\n");
-			sunlight_flag = 3;
-		}else{
-			printk("HBM mode disable...\n");
-			sunlight_flag = 0;
-		}
-		sunlight_set_sde_backlight(s_backlight);
-	}	
-	mutex_unlock(&sunlight_lock);
 }
 
 static struct led_classdev sunlight_led = {

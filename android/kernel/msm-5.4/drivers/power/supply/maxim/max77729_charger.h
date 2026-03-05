@@ -397,7 +397,6 @@ struct max77729_charger_data {
 
 	struct max77729_platform_data *max77729_pdata;
 
-
 	struct delayed_work period_work;
 	struct delayed_work adapter_change_work;
 	struct power_supply	*psy_usb;
@@ -410,11 +409,8 @@ struct max77729_charger_data {
 	struct votable		*usb_icl_votable;
 	struct votable		*fcc_votable;
 	struct votable		*fv_votable;
-
 #ifdef CONFIG_QC_Z350
-
 	struct power_supply	*psy_z350;
-
 #endif
 	struct power_supply	*psy_chg;
 	struct power_supply	*psy_otg;

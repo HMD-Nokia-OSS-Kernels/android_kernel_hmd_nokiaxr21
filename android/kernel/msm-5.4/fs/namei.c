@@ -2954,8 +2954,10 @@ struct dentry *lock_rename(struct dentry *p1, struct dentry *p2)
 		return p;
 	}
 
+	//[AMT]The new kernel uses lock_two_inodes but fails to boot, leaving the old version inplace.start
 	inode_lock_nested(p1->d_inode, I_MUTEX_PARENT);
 	inode_lock_nested(p2->d_inode, I_MUTEX_PARENT2);
+	//[AMT]The new kernel uses lock_two_inodes but fails to boot, leaving the old version inplace.end
 	return NULL;
 }
 EXPORT_SYMBOL(lock_rename);
@@ -3527,6 +3529,8 @@ struct dentry *vfs_tmpfile(struct dentry *dentry, umode_t mode, int open_flag)
 	child = d_alloc(dentry, &slash_name);
 	if (unlikely(!child))
 		goto out_err;
+	if (!IS_POSIXACL(dir))
+		mode &= ~current_umask();
 	error = dir->i_op->tmpfile(dir, child, mode);
 	if (error)
 		goto out_err;
@@ -4526,10 +4530,12 @@ int vfs_rename(struct inode *old_dir, struct dentry *old_dentry,
 
 	take_dentry_name_snapshot(&old_name, old_dentry);
 	dget(new_dentry);
+	//[AMT]The new kernel uses lock_two_inodes but fails to boot, leaving the old version inplace.start
 	if (!is_dir || (flags & RENAME_EXCHANGE))
 		lock_two_nondirectories(source, target);
 	else if (target)
 		inode_lock(target);
+	//[AMT]The new kernel uses lock_two_inodes but fails to boot, leaving the old version inplace.end
 
 	error = -EBUSY;
 	if (is_local_mountpoint(old_dentry) || is_local_mountpoint(new_dentry))
@@ -4573,10 +4579,12 @@ int vfs_rename(struct inode *old_dir, struct dentry *old_dentry,
 			d_exchange(old_dentry, new_dentry);
 	}
 out:
+	//[AMT]The new kernel uses lock_two_inodes but fails to boot, leaving the old version inplace.start
 	if (!is_dir || (flags & RENAME_EXCHANGE))
 		unlock_two_nondirectories(source, target);
 	else if (target)
 		inode_unlock(target);
+	//[AMT]The new kernel uses lock_two_inodes but fails to boot, leaving the old version inplace.end
 	dput(new_dentry);
 	if (!error) {
 		fsnotify_move(old_dir, new_dir, &old_name.name, is_dir,
@@ -4901,7 +4909,7 @@ int __page_symlink(struct inode *inode, const char *symname, int len, int nofs)
 {
 	struct address_space *mapping = inode->i_mapping;
 	struct page *page;
-	void *fsdata;
+	void *fsdata = NULL;
 	int err;
 	unsigned int flags = 0;
 	if (nofs)

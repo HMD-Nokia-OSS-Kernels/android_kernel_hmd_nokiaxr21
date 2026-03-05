@@ -18,7 +18,7 @@ static int factory_get_fs_fw_version(struct device *dev, char *buf)
 	int ret = 0, fw_ver = 0;
 
 	// request bin file in "/etc/firmware"
-	ret = update_firmware_request(BOOT_UPDATE_FIRMWARE_NAME);
+	ret = update_firmware_request(boot_firmware);
 	if (ret) {
 		NVT_ERR("update_firmware_request failed. (%d)\n", ret);
 		return -EAGAIN;
@@ -468,7 +468,7 @@ void nt36xxx_ts_register_productinfo(struct nvt_ts_data *ts_data)
 {
     /* format as flow: version:0x01 Module id:0x57 */
 	char deviceinfo[64];
-	ts_data->pannel_id = 0;
+	//ts_data->pannel_id = 0;
 
 	snprintf(deviceinfo, ARRAY_SIZE(deviceinfo), "FW version:0x%02X Module id:0x%02x",
 		ts_data->fw_ver, ts_data->pannel_id);

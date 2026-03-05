@@ -1428,7 +1428,7 @@ static int fts_get_chip_types(
 		FTS_ERROR("id_h/id_l is 0");
 		return -EINVAL;
 	}
-
+	/*add by zhengtingting5 for distinguish between different TP*/
 	if(panel_id == 1)
 		type = 0x81;
 	else if(panel_id == 2)

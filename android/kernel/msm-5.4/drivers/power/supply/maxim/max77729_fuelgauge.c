@@ -117,7 +117,7 @@ static void max77729_fg_write_and_verify(struct i2c_client *i2c, u8 reg, u16 val
 		pr_err("%s: Write Failed. reg[0x%02x] write: 0x%04x read back: 0x%04x\n", __func__, reg, value, reg_data);
 	}
 }
-#if 0
+
 static void max77729_fg_dump_reg(struct i2c_client *i2c)
 {
 	u16 reg_data, i;
@@ -144,7 +144,7 @@ static void max77729_fg_dump_reg(struct i2c_client *i2c)
 	max77729_write_word(i2c, 0x63, 0x0000);
 	msleep(10);
 }
-#endif
+
 static void max77729_fg_verify(struct i2c_client *i2c, u8 reg, u16 value)
 {
 	int attempt  = 0;
@@ -305,7 +305,7 @@ static void max77729_fg_model_load(struct max77729_fuelgauge_data *fg)
 		max77729_write_word(fg->i2c, STATUS_REG, reg_data);
 
 		/* optional step for debug purpose */
-		//max77729_fg_dump_reg(fg->i2c);
+		max77729_fg_dump_reg(fg->i2c);
 	} else {
 		pr_err("%s: fg alive, skip loading model.\n", __func__);
 	}

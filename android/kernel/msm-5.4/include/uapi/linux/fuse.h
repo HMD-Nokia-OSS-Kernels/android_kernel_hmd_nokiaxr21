@@ -342,9 +342,7 @@ struct fuse_file_lock {
 #define FUSE_NO_OPENDIR_SUPPORT (1 << 24)
 #define FUSE_EXPLICIT_INVAL_DATA (1 << 25)
 #define FUSE_MAP_ALIGNMENT	(1 << 26)
-
 #define FUSE_PASSTHROUGH (1 << 31)
-
 
 /**
  * CUSE INIT request/reply flags
@@ -595,9 +593,7 @@ struct fuse_create_in {
 struct fuse_open_out {
 	uint64_t	fh;
 	uint32_t	open_flags;
-
 	uint32_t	passthrough_fh;
-
 };
 
 struct fuse_release_in {
@@ -876,9 +872,7 @@ struct fuse_notify_retrieve_in {
 
 /* Device ioctls: */
 #define FUSE_DEV_IOC_CLONE	_IOR(229, 0, uint32_t)
-
 #define FUSE_DEV_IOC_PASSTHROUGH_OPEN	_IOW(229, 126, __u32)
-
 
 struct fuse_lseek_in {
 	uint64_t	fh;

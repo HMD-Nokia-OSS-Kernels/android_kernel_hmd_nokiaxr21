@@ -217,7 +217,7 @@ static irqreturn_t max77729_irq_thread(int irq, void *data)
 	u8 pre_ccstati = 0;
 	u8 ic_alt_mode = 0;
 
-	pr_debug("%s: irq gpio pre-state(0x%02x)\n", __func__,
+	pr_info("%s: irq gpio pre-state(0x%02x)\n", __func__,
 				gpio_get_value(max77729->irq_gpio));
 
 #if defined(CONFIG_QCOM_IFPMIC_SUSPEND)
@@ -242,10 +242,11 @@ static irqreturn_t max77729_irq_thread(int irq, void *data)
 		return IRQ_NONE;
 	}
 
-	pr_debug("%s:%s: irq[%d] %d/%d/%d irq_src=0x%02x pmic_rev=0x%02x\n", MFD_DEV_NAME, __func__,
+	pr_info("%s:%s: irq[%d] %d/%d/%d irq_src=0x%02x pmic_rev=0x%02x\n", MFD_DEV_NAME, __func__,
 		irq, max77729->irq, max77729->irq_base, max77729->irq_gpio, irq_src, pmic_rev);
 
 	if (irq_src & MAX77729_IRQSRC_FG) {
+		pr_err("[%s] fuelgauge interrupt\n", __func__);
 		pr_debug("[%s]IRQ_BASE(%d), NESTED_IRQ(%d)\n",
 			__func__, max77729->irq_base, max77729->irq_base + MAX77729_FG_IRQ_ALERT);
 		handle_nested_irq(max77729->irq_base + MAX77729_FG_IRQ_ALERT);
@@ -281,7 +282,7 @@ static irqreturn_t max77729_irq_thread(int irq, void *data)
 		/* SYS_INT */
         ret = max77729_read_reg(max77729->i2c, MAX77729_PMIC_REG_SYSTEM_INT,
                 &irq_reg[SYS_INT]);
-		pr_debug("%s: topsys interrupt(0x%02x)\n", __func__, irq_reg[SYS_INT]);
+		pr_info("%s: topsys interrupt(0x%02x)\n", __func__, irq_reg[SYS_INT]);
 	}
 
 	if ((irq_src & MAX77729_IRQSRC_USBC) && max77729->cc_booting_complete) {
@@ -298,15 +299,15 @@ static irqreturn_t max77729_irq_thread(int irq, void *data)
             if (cc_No_Connection == ccstat && vbvolt == VB_LOW) {
                 pre_ccstati = irq_reg[CC_INT];
                 irq_reg[CC_INT] |= 0x1;
-                pr_debug("[MAX77729] set the cc_stat int [work-around] :%x, %x\n",
+                pr_info("[MAX77729] set the cc_stat int [work-around] :%x, %x\n",
                     pre_ccstati,irq_reg[CC_INT]);
             }
         }
 		ret = max77729_bulk_read(max77729->muic, MAX77729_USBC_REG_USBC_STATUS1,
 				8, dump_reg);
-		pr_debug("[MAX77729] irq_reg, complete [%x], %x, %x, %x, %x, %x\n", max77729->cc_booting_complete,
+		pr_info("[MAX77729] irq_reg, complete [%x], %x, %x, %x, %x, %x\n", max77729->cc_booting_complete,
 			irq_reg[USBC_INT], irq_reg[CC_INT], irq_reg[PD_INT], irq_reg[VDM_INT], irq_vdm_mask);
-		pr_debug("[MAX77729] dump_reg, %x, %x, %x, %x, %x, %x, %x, %x\n", dump_reg[0], dump_reg[1],
+		pr_info("[MAX77729] dump_reg, %x, %x, %x, %x, %x, %x, %x, %x\n", dump_reg[0], dump_reg[1],
 			dump_reg[2], dump_reg[3], dump_reg[4], dump_reg[5], dump_reg[6], dump_reg[7]);
 	}
 
@@ -315,7 +316,7 @@ static irqreturn_t max77729_irq_thread(int irq, void *data)
 		ic_alt_mode = (cc_status1 & BIT_Altmode) >> FFS(BIT_Altmode);
 		if (!ic_alt_mode && max77729->set_altmode_en)
 			irq_reg[VIR_INT] |= (1 << 0);
-		pr_debug("%s ic_alt_mode=%d\n", __func__, ic_alt_mode);
+		pr_info("%s ic_alt_mode=%d\n", __func__, ic_alt_mode);
 
 		if (irq_reg[PD_INT] & BIT_PDMsg) {
 			if (dump_reg[6] == Sink_PD_PSRdy_received
@@ -340,7 +341,7 @@ static irqreturn_t max77729_irq_thread(int irq, void *data)
 	max77729->doing_irq = 0;
 	if(max77729->cc_booting_complete){
 		max77729->is_usbc_queue = !(max77729->check_usbc_opcode_queue());
-		pr_debug("%s doing_irq = %d, is_usbc_queue=%d\n", __func__,
+		pr_info("%s doing_irq = %d, is_usbc_queue=%d\n", __func__,
 				max77729->doing_irq, max77729->is_usbc_queue);
 		wake_up_interruptible(&max77729->queue_empty_wait_q);
 	}

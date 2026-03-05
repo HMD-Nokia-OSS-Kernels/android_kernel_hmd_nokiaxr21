@@ -7303,7 +7303,6 @@ static int get_ddr_size(void)
 	return ddr_size;
 }
 
-
 static int get_ufs_size(struct ufs_hba *hba)
 {
 	u64 total_size_s;
@@ -9911,5 +9910,6 @@ EXPORT_SYMBOL_GPL(ufshcd_init);
 MODULE_AUTHOR("Santosh Yaragnavi <santosh.sy@samsung.com>");
 MODULE_AUTHOR("Vinayak Holikatti <h.vinayak@samsung.com>");
 MODULE_DESCRIPTION("Generic UFS host controller driver Core");
+MODULE_SOFTDEP("pre: governor_simpleondemand");
 MODULE_LICENSE("GPL");
 MODULE_VERSION(UFSHCD_DRIVER_VERSION);

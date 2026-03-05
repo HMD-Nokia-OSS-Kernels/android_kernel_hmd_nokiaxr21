@@ -7,10 +7,8 @@ obj-$(CONFIG_PRINTK)	+= printk_safe.o
 obj-$(CONFIG_A11Y_BRAILLE_CONSOLE)	+= braille.o
 
 
-
 ifneq ($(HMD_DISABLE_UART),true)
 subdir-ccflags-y += -DCONFIG_PRINTK_HMD_PREFIX
 subdir-ccflags-y += -DCONFIG_HMD_PRINTK_UART_CONSOLE
 subdir-ccflags-y += -DCONFIG_HMD_PRINTK_UART_CONSOLE_DEFAULT_Y
 endif
-

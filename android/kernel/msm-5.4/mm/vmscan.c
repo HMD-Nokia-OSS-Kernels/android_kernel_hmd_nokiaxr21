@@ -192,7 +192,6 @@ int kswapd_threads_current = DEF_KSWAPD_THREADS_PER_NODE;
  */
 int vm_swappiness = 60;
 
-/*porting by hao.huang@hmdglobal.com for direct swappiness begin*/
 #ifdef CONFIG_DIRECT_SWAPPINESS
 /*
  * Direct reclaim swappiness, exptct 0 - 60. Higher means more
@@ -200,7 +199,6 @@ int vm_swappiness = 60;
  */
 int direct_vm_swappiness = 60;
 #endif
-/*porting by hao.huang@hmdglobal.com for direct swappiness end*/
 
 /*
  * The total number of pages which are beyond the high watermark within all
@@ -1085,6 +1083,10 @@ static enum page_references page_check_references(struct page *page,
 	 */
 	if (vm_flags & VM_LOCKED)
 		return PAGEREF_RECLAIM;
+
+	/* rmap lock contention: rotate */
+	if (referenced_ptes == -1)
+		return PAGEREF_KEEP;
 
 	if (referenced_ptes) {
 		if (PageSwapBacked(page))
@@ -2196,9 +2198,9 @@ static void shrink_active_list(unsigned long nr_to_scan,
 			}
 		}
 
+		/* Referenced or rmap lock contention: rotate */
 		if (page_referenced(page, 0, sc->target_mem_cgroup,
-				    &vm_flags)) {
-			nr_rotated += hpage_nr_pages(page);
+				     &vm_flags) != 0) {
 			/*
 			 * Identify referenced, file-backed active pages and
 			 * give them one more trip around the active list. So
@@ -2209,6 +2211,7 @@ static void shrink_active_list(unsigned long nr_to_scan,
 			 * so we ignore them here.
 			 */
 			if ((vm_flags & VM_EXEC) && page_is_file_cache(page)) {
+				nr_rotated += hpage_nr_pages(page);
 				list_add(&page->lru, &l_active);
 				continue;
 			}
