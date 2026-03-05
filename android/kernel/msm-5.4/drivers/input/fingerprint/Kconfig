@@ -1,0 +1,22 @@
+config HS_FINGERPRINT
+	tristate "fingerprint drvier support"
+	help
+		Say Y here to enable fingerprint driver support!
+
+config EGIS_FINGERPRINT
+	tristate "EGIS udfps fingerprint sensor"
+	depends on HS_FINGERPRINT
+	help
+		add for support egis FP Sensor.
+
+config CDFINGER_FINGERPRINT
+	tristate "FINGERTECH side fingerprint sensor"
+	depends on HS_FINGERPRINT
+	help
+		add for support fingertech FP Sensor.
+
+config FP_LOGIC_PWR_CTRL
+	tristate "Sentry cdfinger LOGIC CURRRENT-LIMITING FUNCTION SUPPORT"
+	depends on CDFINGER_FINGERPRINT
+	help
+		Say Y here to enable sentry current-limiting function support!

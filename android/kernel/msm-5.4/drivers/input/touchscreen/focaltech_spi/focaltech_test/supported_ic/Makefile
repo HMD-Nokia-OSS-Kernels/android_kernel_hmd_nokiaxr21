@@ -1,0 +1,1 @@
+obj-$(CONFIG_TOUCHSCREEN_FT_SPI) += focaltech_test_ft8756.o

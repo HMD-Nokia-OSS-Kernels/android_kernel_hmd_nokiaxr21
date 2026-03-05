@@ -1,0 +1,40 @@
+#
+# Focaltech Touchscreen driver configuration
+#
+
+config TOUCHSCREEN_FTS
+	tristate "Focaltech Touchscreen"
+	help
+	  Say Y here if you have Focaltech touch panel.
+	  If unsure, say N.
+
+config TOUCHSCREEN_FTS_DIRECTORY
+	string "Focaltech ts directory name"
+	default "focaltech_touch"
+	depends on TOUCHSCREEN_FTS
+
+config FTS_TRUSTED_TOUCH
+	bool "Focaltech Trusted Touch"
+	depends on TOUCHSCREEN_FTS
+	help
+	  Say Y here to enable Focaltech Trusted Touch.
+	  If unsure, say N.
+config TOUCHSCREEN_FTS_FH
+	bool "FocalTech touchscreens FH support."
+	depends on TOUCHSCREEN_FTS
+	help
+	  Say Y here if you need a ft3519 touchscreen FH function.
+	  else say N
+config TOUCHSCREEN_FTS_GESTURE
+	bool "FocalTech touchscreens gesture function"
+	depends on TOUCHSCREEN_FTS
+	help
+	  Say Y here if you need a ft3519 touchscreen gesture function.
+	  else say N
+
+config TOUCHSCREEN_FTS_GLOVE
+	bool "FocalTech touchscreens glove mode function realized in driver"
+	depends on TOUCHSCREEN_FTS
+	help
+	  Say Y here if you need a ft3519 glove mode in driver.
+	  else say N

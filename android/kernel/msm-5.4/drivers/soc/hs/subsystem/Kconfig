@@ -1,0 +1,18 @@
+
+config HS_RESTART_MODEM
+	bool "force restart modem subsystem"
+	default n
+	help
+	  Provide a node for control to restart modem
+
+config HS_DISABLE_EDL
+	bool "disable reboot edl"
+	default n
+	help
+	  disable edl mode for MP
+
+config HS_ENABLE_RECOVERY
+      bool "enable reboot recovery"
+	default n
+	help
+	  enable recovery mode for MP only debug version

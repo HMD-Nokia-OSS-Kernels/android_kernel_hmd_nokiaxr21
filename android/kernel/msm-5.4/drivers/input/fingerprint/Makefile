@@ -1,0 +1,2 @@
+obj-$(CONFIG_EGIS_FINGERPRINT)	+= egis/
+obj-$(CONFIG_CDFINGER_FINGERPRINT)	+= cdfinger/

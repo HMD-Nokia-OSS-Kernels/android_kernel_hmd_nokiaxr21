@@ -1,0 +1,11 @@
+config FUELGAUGE_MAX77729
+	tristate "Support as maxim fuel gauge IC."
+	default n
+	help
+		It's an fuel gauge driver.
+
+config CHARGER_MAX77729
+	tristate "Support charger Driver."
+	default n
+	help
+		It's an charger driver.
